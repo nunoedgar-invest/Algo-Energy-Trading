@@ -1,7 +1,7 @@
 # Algo-Energy-Trading
 
 > **Algorithmic trading infrastructure for renewable energy markets.**
-> Site-specific ML forecasting, decorrelated ensemble signals, and probabilistic execution — built for wind and solar energy trading desks.
+> Site-specific machine learning forecasting, decorrelated ensemble signals, and probabilistic execution — built for wind and solar energy trading desks.
 
 [![CI](https://github.com/nunoedgar-invest/Algo-Energy-Trading/actions/workflows/ci.yml/badge.svg)](https://github.com/nunoedgar-invest/Algo-Energy-Trading/actions/workflows/ci.yml)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
@@ -13,13 +13,20 @@
 
 ## Problem
 
-Wind and solar energy traders face two compounding challenges:
+Wind and solar energy traders must submit production bids to electricity markets hours or days in advance. They rely on **NWP (Numerical Weather Prediction)** models — physics-based atmospheric simulations run by meteorological agencies — to forecast how much power their wind farms will produce. The four most widely used NWP models are:
 
-1. **NWP correlation risk.** Global weather models (ECMWF, GFS, ICON) fail together — when they miss a forecast event, every player in the market is wrong simultaneously, driving large imbalance penalties. In Switzerland alone this pool exceeds CHF 11.7 Bn/yr.
+- **ECMWF** (European Centre for Medium-Range Weather Forecasts) — the industry gold standard, operated from Reading, UK
+- **GFS** (Global Forecast System) — operated by NOAA, the US weather agency, free and publicly available
+- **ICON** (Icosahedral Nonhydrostatic model) — operated by DWD, the German weather service
+- **AROME** (Application of Research to Operations at Mesoscale) — very high-resolution short-range model operated by Météo-France
+
+This creates two compounding problems:
+
+1. **NWP correlation risk.** All global weather models share similar blind spots — when one fails to predict a weather event, they all tend to fail together. Every trader in the market is wrong simultaneously, driving large imbalance penalties. In Switzerland alone this penalty pool exceeds CHF 11.7 Bn/yr.
 
 2. **Black-box trust.** Existing ML forecast products provide no transparency on *when* or *why* to trust them. Without interpretability, accuracy gains don't translate to P&L because traders override signals at the wrong moments.
 
-This project addresses both by building a modular, production-grade algorithmic trading stack grounded in **decorrelation** and **interpretability** — not raw accuracy alone.
+This project addresses both by building a modular, production-grade algorithmic trading stack grounded in **decorrelation** (making forecasts structurally independent from NWP models) and **interpretability** (telling traders exactly why the model is confident or not) — not raw accuracy alone.
 
 ---
 
@@ -32,7 +39,9 @@ This project addresses both by building a modular, production-grade algorithmic 
 | `trust` — Interpretable Trust Scorer | 📋 Planned | SHAP-based real-time signal on when and why to trust a forecast |
 | `rebal` — Intraday Rebalancing Agent | 📋 Planned | Streaming re-optimisation of open positions as observations arrive |
 
-### DEE architecture
+### DEE (Decorrelated Ensemble Engine) architecture
+
+The DEE is the core forecasting module. It combines multiple data sources and ML models to produce wind power forecasts that are deliberately *uncorrelated* with the ECMWF NWP baseline — so when the global models are wrong, the DEE has an independent view.
 
 ```
 NWP models (ECMWF · GFS · ICON · AROME)
@@ -64,7 +73,7 @@ SCADA feed · satellite imagery · wind masts
 
 - Python 3.11+
 - [uv](https://github.com/astral-sh/uv) (recommended) or pip
-- `eccodes` system library for GRIB decoding:
+- `eccodes` system library for GRIB file decoding (GRIB is the standard binary format used by meteorological agencies to distribute NWP forecast data):
   - macOS: `brew install eccodes`
   - Ubuntu: `sudo apt-get install libeccodes-dev`
 
@@ -207,6 +216,25 @@ test(ingestion): add waterfall trigger unit tests
 - Credentials (API keys, `.ecmwfapirc`) are **never committed**.
 - All model artefacts (`*.pkl`, `*.pt`, `*.onnx`) live in `data/models/` which is git-ignored.
 - Parquet outputs are git-ignored. Use DVC or cloud storage for data versioning.
+
+---
+
+## Glossary
+
+| Term | Full name | What it means in this project |
+|------|-----------|-------------------------------|
+| DEE | Decorrelated Ensemble Engine | The core ML forecasting module — produces wind power forecasts structurally independent from NWP baselines |
+| NWP | Numerical Weather Prediction | Physics-based atmospheric simulation models that forecast wind, temperature, and pressure over a grid |
+| ECMWF | European Centre for Medium-Range Weather Forecasts | The leading global NWP model and industry benchmark — the baseline this project decorrelates from |
+| GFS | Global Forecast System | Free NWP model operated by NOAA (US National Oceanic and Atmospheric Administration) |
+| ICON | Icosahedral Nonhydrostatic model | High-resolution NWP model operated by DWD (Deutscher Wetterdienst — German weather service) |
+| AROME | Application of Research to Operations at Mesoscale | Short-range high-resolution NWP operated by Météo-France, covering D+0 to D+2 only |
+| SCADA | Supervisory Control and Data Acquisition | Real-time telemetry from wind turbines — power output, rotor speed, pitch angle, wind speed at hub height |
+| GRIB | GRIdded Binary | Standard binary format used by meteorological agencies to distribute NWP forecast data |
+| P10 / P50 / P90 | 10th / 50th / 90th percentile | Forecast uncertainty bounds — P50 is the median forecast, P10/P90 are the low/high confidence limits |
+| BLH | Boundary Layer Height | Height of the turbulent mixing layer above ground — a key predictor of wind ramp risk |
+| SHAP | SHapley Additive exPlanations | A method from game theory used here to explain which features drove each forecast, enabling trader trust |
+| ρ (rho) | Pearson correlation coefficient | Measures how correlated the DEE forecast is with ECMWF — target is ρ < 0.5 |
 
 ---
 
