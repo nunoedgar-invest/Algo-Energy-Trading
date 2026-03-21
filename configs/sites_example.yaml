@@ -1,0 +1,38 @@
+# Example wind farm site configuration for the DEE pipeline.
+# Copy this file, rename it (e.g. sites_production.yaml), and
+# fill in your actual site coordinates. Never commit production configs.
+
+sites:
+  - site_id: WF_CH_001
+    name: "Swiss Jura Ridge — Site A"
+    lat: 47.15
+    lon: 7.25
+    hub_height_m: 120
+    rated_power_mw: 50.0
+    scada_endpoint: "mqtt://scada.wf-ch-001.example.com:1883"
+    timezone: "Europe/Zurich"
+
+  - site_id: WF_CH_002
+    name: "Swiss Alps Foothills — Site B"
+    lat: 46.80
+    lon: 8.40
+    hub_height_m: 100
+    rated_power_mw: 30.0
+    scada_endpoint: "mqtt://scada.wf-ch-002.example.com:1883"
+    timezone: "Europe/Zurich"
+
+ingestion:
+  run_times_utc: [0, 6, 12, 18]
+  horizons_h: [6, 12, 24, 48]
+  waterfall_deadline_min: 45
+  poll_interval_s: 60
+  use_ecmwf: true
+  use_gfs: true
+  use_icon: true
+  use_arome: true   # only used for horizons <= 48h
+
+quality:
+  max_missing_fraction: 0.05
+  wind_speed_max_ms: 50.0
+  blh_min_m: 10.0
+  blh_max_m: 5000.0
