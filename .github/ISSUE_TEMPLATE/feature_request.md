@@ -23,5 +23,5 @@ You have two options:
 
 **Option A — add it to `.gitignore`** (recommended if your team doesn't all use Qodo):
 ```
-# add this line to your .gitignore
+### add this line to your .gitignore
 .qodo/
