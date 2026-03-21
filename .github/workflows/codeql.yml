@@ -1,0 +1,19 @@
+name: CodeQL security scan
+
+on:
+  push:
+    branches: [main, dev]
+  schedule:
+    - cron: '0 8 * * 1'   # every Monday at 08:00 UTC
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: python
+      - uses: github/codeql-action/analyze@v3
